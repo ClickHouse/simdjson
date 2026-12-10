@@ -712,6 +712,14 @@ public:
   inline void number_as_string(bool enabled) noexcept { _number_as_string = enabled; }
   inline bool number_as_string() const noexcept { return _number_as_string; }
 
+  /**
+   * When enabled, the parser also keeps the text of each floating-point number (a number
+   * with a fraction or an exponent) as it appears in the input, and element::get_number_text()
+   * returns it. The element is still a double. Default: false.
+   */
+  inline void keep_number_text(bool enabled) noexcept { _keep_number_text = enabled; }
+  inline bool keep_number_text() const noexcept { return _keep_number_text; }
+
 private:
   /**
    * The maximum document length this parser will automatically support.
@@ -722,6 +730,9 @@ private:
 
   /** Whether to store big integers as strings instead of returning BIGINT_ERROR */
   bool _number_as_string{false};
+
+  /** Whether to keep the text of floating-point numbers */
+  bool _keep_number_text{false};
 
   /**
    * The loaded buffer (reused each time load() is called)

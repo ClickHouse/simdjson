@@ -192,6 +192,7 @@ inline void document_stream::start() noexcept {
   error = parser->ensure_capacity(batch_size);
   if (error) { return; }
   parser->implementation->_number_as_string = parser->number_as_string();
+  parser->implementation->_keep_number_text = parser->keep_number_text();
   // Always run the first stage 1 parse immediately
   batch_start = 0;
   error = run_stage1(*parser, batch_start);
@@ -208,6 +209,11 @@ inline void document_stream::start() noexcept {
     // Kick off the first thread if needed
     error = stage1_thread_parser.ensure_capacity(batch_size);
     if (error) { return; }
+    // The stream swaps the two parsers between batches, so both need the options.
+    stage1_thread_parser.number_as_string(parser->number_as_string());
+    stage1_thread_parser.keep_number_text(parser->keep_number_text());
+    stage1_thread_parser.implementation->_number_as_string = parser->number_as_string();
+    stage1_thread_parser.implementation->_keep_number_text = parser->keep_number_text();
     worker->start_thread();
     start_stage1_thread();
     if (error) { return; }

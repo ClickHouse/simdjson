@@ -1856,21 +1856,25 @@ namespace document_stream_tests {
     TEST_SUCCEED();
   }
 
-  // parse_many() must honor number_as_string() on a parser that never ran parse().
+  // parse_many() must honor number_as_string() on a parser that never ran parse(),
+  // also in the batches that a stage 1 thread prepares.
   bool parse_many_number_as_string() {
     TEST_START();
-    auto input = simdjson::padded_string(std::string("[123456789012345678901234]\n{\"b\": 1}\n123456789012345678901234\n"));
-    simdjson::dom::parser parser;
-    parser.number_as_string(true);
-    simdjson::dom::document_stream stream;
-    ASSERT_SUCCESS(parser.parse_many(input).get(stream));
-    size_t count = 0;
-    for (auto doc : stream) {
-      simdjson::dom::element element;
-      ASSERT_SUCCESS(doc.get(element));
-      count++;
+    auto input = simdjson::padded_string(std::string("[123456789012345678901234]\n{\"b\": 1}\n123456789012345678901234\n[1,123456789012345678901234]\n"));
+    for (size_t batch_size : {size_t(simdjson::dom::DEFAULT_BATCH_SIZE), size_t(32)}) {
+      simdjson::dom::parser parser;
+      parser.number_as_string(true);
+      simdjson::dom::document_stream stream;
+      ASSERT_SUCCESS(parser.parse_many(input, batch_size).get(stream));
+      size_t count = 0;
+      for (auto doc : stream) {
+        simdjson::dom::element element;
+        ASSERT_SUCCESS(doc.get(element));
+        count++;
+      }
+      ASSERT_EQUAL(count, 4);
+      ASSERT_TRUE(parser.number_as_string());
     }
-    ASSERT_EQUAL(count, 3);
     TEST_SUCCEED();
   }
 

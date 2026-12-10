@@ -842,6 +842,12 @@ simdjson_warn_unused simdjson_inline error_code write_float(const uint8_t *const
 template<typename W>
 simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *const src, W &writer);
 
+// Same as parse_number(src, writer). When it writes a double for a number with a fraction or an
+// exponent and succeeds, it also sets float_end to the byte after the number. Otherwise, it
+// leaves float_end unchanged.
+template<typename W>
+simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *const src, W &writer, const uint8_t *&float_end);
+
 // for performance analysis, it is sometimes  useful to skip parsing
 #ifdef SIMDJSON_SKIPNUMBERPARSING
 
@@ -849,6 +855,11 @@ template<typename W>
 simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *const, W &writer) {
   writer.append_s64(0);        // always write zero
   return SUCCESS;              // always succeeds
+}
+
+template<typename W>
+simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *const src, W &writer, const uint8_t *&) {
+  return parse_number(src, writer);
 }
 
 simdjson_unused simdjson_inline simdjson_result<uint64_t> parse_unsigned(const uint8_t * const) noexcept { return 0; }
@@ -874,7 +885,7 @@ simdjson_unused simdjson_inline simdjson_result<number_type> get_number_type(con
 //
 // Our objective is accurate parsing (ULP of 0) at high speed.
 template<typename W>
-simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *const src, W &writer) {
+simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *const src, W &writer, const uint8_t *&float_end) {
   //
   // Check for minus sign
   //
@@ -928,6 +939,7 @@ simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *cons
     const bool dirty_end = jsoncharutils::is_not_structural_or_whitespace(*p);
     SIMDJSON_TRY( write_float(src, negative, i, start_digits, digit_count, exponent, writer) );
     if (dirty_end) { return INVALID_NUMBER(src); }
+    float_end = p;
     return SUCCESS;
   }
 
@@ -975,6 +987,12 @@ simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *cons
   }
   if (jsoncharutils::is_not_structural_or_whitespace(*p)) { return INVALID_NUMBER(src); }
   return SUCCESS;
+}
+
+template<typename W>
+simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *const src, W &writer) {
+  const uint8_t *float_end = nullptr;
+  return parse_number(src, writer, float_end);
 }
 
 // Inlineable functions

@@ -45,10 +45,16 @@ bool check_array(const dom::array array) {
 }
 
 bool check_json(dom::parser &parser, const std::string &json) {
-  dom::array array;
   const padded_string padded(json);
-  ASSERT_SUCCESS(parser.parse(padded).get_array().get(array));
-  return check_array(array);
+  // When the parser keeps the text of numbers, the header of a double locates
+  // its text, so it is no longer an exact word.
+  for (bool keep_number_text : {false, true}) {
+    parser.keep_number_text(keep_number_text);
+    dom::array array;
+    ASSERT_SUCCESS(parser.parse(padded).get_array().get(array));
+    ASSERT_TRUE(check_array(array));
+  }
+  return true;
 }
 
 bool mixed_values() {

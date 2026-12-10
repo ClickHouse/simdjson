@@ -28,11 +28,11 @@ simdjson_inline bool tape_ref::usable() const noexcept {
 }
 // Some value types have a specific on-tape word value. It can be faster
 // to check the type by doing a word-to-word comparison instead of extracting the
-// most significant 8 bits.
+// most significant 8 bits. A double is the exception: its first word may carry
+// the location of its text (see NUMBER_TEXT_LENGTH_BITS).
 
 simdjson_inline bool tape_ref::is_double() const noexcept {
-  constexpr uint64_t tape_double = uint64_t(tape_type::DOUBLE)<<56;
-  return doc->tape[json_index] == tape_double;
+  return (doc->tape[json_index] >> 56) == uint64_t(tape_type::DOUBLE);
 }
 simdjson_inline bool tape_ref::is_int64() const noexcept {
   constexpr uint64_t tape_int64 = uint64_t(tape_type::INT64)<<56;
@@ -76,7 +76,10 @@ simdjson_inline size_t tape_ref::before_element(size_t array_start) const noexce
   SIMDJSON_DEVELOPMENT_ASSERT(json_index > array_start);
   tape_ref previous(doc, json_index - 1);
   if (previous.json_index == array_start) { return array_start; }
-  // An exact numeric marker cannot end an element unless it is itself the
+  // A numeric marker is a word that could be the header of a number: an exact
+  // INT64 or UINT64 header, or any word with the DOUBLE type, since the header
+  // of a double may carry the location of its text. No other element starts
+  // with such a word. A marker cannot end an element unless it is itself the
   // payload of a number. In that case its header is immediately before it.
   if (previous.is_int64() || previous.is_uint64() || previous.is_double()) {
     return previous.json_index - 1;
@@ -116,9 +119,9 @@ simdjson_inline size_t tape_ref::before_element(size_t array_start) const noexce
   }
 
   // Numeric payloads can have ANY bit pattern, including another type's tag.
-  // A run of exact numeric markers starts with a header, then alternates
+  // A run of numeric markers starts with a header, then alternates
   // between payload and header. An odd run before this word makes it a payload.
-  // Subsequent reverse increments through exact-marker payloads take the
+  // Subsequent reverse increments through marker payloads take the
   // constant-time numeric-payload branch above.
   while (probe.is_int64() || probe.is_uint64() || probe.is_double()) {
     --probe.json_index;

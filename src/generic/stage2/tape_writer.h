@@ -26,6 +26,11 @@ struct tape_writer {
   /** Write a double value to tape. */
   simdjson_inline void append_double(double value) noexcept;
 
+  /**
+   * Store the location of the text of the double written last in the payload of its first tape
+   * element (see internal::NUMBER_TEXT_LENGTH_BITS).
+   */
+  simdjson_inline void set_last_double_text(uint64_t offset, size_t len) noexcept;
   /** Write a big integer (as string) to tape. src points to first digit, len is byte count. */
   simdjson_inline void append_bigint(const uint8_t *src, size_t len, uint8_t *&string_buf) noexcept;
 
@@ -81,6 +86,10 @@ simdjson_inline void tape_writer::append_u64(uint64_t value) noexcept {
 /** Write a double value to tape. */
 simdjson_inline void tape_writer::append_double(double value) noexcept {
   append2(0, value, internal::tape_type::DOUBLE);
+}
+
+simdjson_inline void tape_writer::set_last_double_text(uint64_t offset, size_t len) noexcept {
+  next_tape_loc[-2] |= (offset << internal::NUMBER_TEXT_LENGTH_BITS) | uint64_t(len);
 }
 
 simdjson_inline void tape_writer::skip() noexcept {
