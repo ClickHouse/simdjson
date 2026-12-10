@@ -255,7 +255,22 @@ simdjson_warn_unused simdjson_inline error_code tape_builder_impl<UNPADDED>::vis
       num = copy.get();
     }
   }
-  error_code err = numberparsing::parse_number(num, tape);
+  const uint8_t *float_end = nullptr;
+  error_code err = numberparsing::parse_number(num, tape, float_end);
+  if (iter.dom_parser._keep_number_text && float_end != nullptr) {
+    // A double was written. Its text is copied without a length prefix or a terminator, so
+    // the copy is never longer than the number in the input and fits the string buffer.
+    static_assert(5 * (uint64_t(SIMDJSON_MAXSIZE_BYTES) / 3) + SIMDJSON_PADDING + 64
+                      <= (uint64_t(1) << (56 - internal::NUMBER_TEXT_LENGTH_BITS)),
+                  "an offset in the string buffer must fit the payload of a double");
+    const size_t len = size_t(float_end - num);
+    if (simdjson_likely(len <= internal::NUMBER_TEXT_MAX_LENGTH)) {
+      tape.set_last_double_text(uint64_t(current_string_buf_loc - iter.dom_parser.doc->string_buf.get()), len);
+      std::memcpy(current_string_buf_loc, num, len);
+      current_string_buf_loc += len;
+    }
+    return err;
+  }
   if (simdjson_unlikely(err == BIGINT_ERROR &&
       iter.dom_parser._number_as_string)) {
     // Write big integer to string buffer using the same format as strings.

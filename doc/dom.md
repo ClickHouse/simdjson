@@ -208,6 +208,18 @@ Once you have an element, you can navigate it with idiomatic C++ iterators, oper
   }
   ```
   When enabled, big integers have type `element_type::BIGINT`. Calling `get_int64()`, `get_uint64()`, or `get_double()` on a big integer returns `INCORRECT_TYPE`. Normal numbers (int64, uint64, double) are unaffected.
+* **Number Text (opt-in):** A `double` keeps about 17 significant digits. To read a floating-point number exactly as it appears in the input, for example as a decimal, ask the parser to keep its text:
+  ```cpp
+  simdjson::dom::parser parser;
+  parser.keep_number_text(true); // opt-in, default false
+  simdjson::dom::element doc;
+  auto error = parser.parse(R"({"price": 1577836800.123456789})"_padded).get(doc);
+  if (error) { std::cerr << error << std::endl; return EXIT_FAILURE; }
+  std::string_view text;
+  error = doc["price"].get_number_text().get(text); // "1577836800.123456789"
+  if (error) { std::cerr << error << std::endl; return EXIT_FAILURE; }
+  ```
+  The element is still a double: `type()` and `get_double()` do not change. `get_number_text()` returns `INCORRECT_TYPE` for other elements, and for a double whose text was not kept: the option is off, the number is longer than 2^23 - 1 bytes, or it has neither a fraction nor an exponent (`NaN` and `Infinity` with `SIMDJSON_ENABLE_NAN_INF`, `-0` with `SIMDJSON_MINUS_ZERO_AS_FLOAT`). Each floating-point number is then copied once, so the option makes documents with many such numbers slower to parse.
 * **Field Access:** To get the value of the "foo" field in an object, use `object["foo"]`.
 * **Array Iteration:** To iterate through an array, use `for (auto value : array) { ... }`. If you
   know the type of the value, you can cast it right there, too! `for (double value : array) { ... }`

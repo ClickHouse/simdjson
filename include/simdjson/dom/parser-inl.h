@@ -134,6 +134,7 @@ inline simdjson_result<element> parser::parse_into_document(document& provided_d
     len -= 3;
   }
   implementation->_number_as_string = _number_as_string;
+  implementation->_keep_number_text = _keep_number_text;
   _error = implementation->parse(buf, len, provided_doc);
 
   if (_error) { return _error; }
@@ -156,6 +157,7 @@ inline simdjson_result<element> parser::parse_into_document_unpadded(document& p
     len -= 3;
   }
   implementation->_number_as_string = _number_as_string;
+  implementation->_keep_number_text = _keep_number_text;
   implementation->_unpadded = true;
   _error = implementation->parse(buf, len, provided_doc);
   implementation->_unpadded = false; // restore so later padded parses use the fast path

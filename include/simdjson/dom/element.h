@@ -146,6 +146,19 @@ public:
   inline simdjson_result<std::string_view> get_bigint() const noexcept;
 
   /**
+   * Read the text of this floating-point number as it appears in the JSON input.
+   *
+   * The text is kept only with parser.keep_number_text(true), only for numbers with a fraction or
+   * an exponent, and only for numbers of at most internal::NUMBER_TEXT_MAX_LENGTH bytes. So a NaN,
+   * an Infinity (SIMDJSON_ENABLE_NAN_INF) or a -0 (SIMDJSON_MINUS_ZERO_AS_FLOAT) has no text. The
+   * string_view is not null-terminated.
+   *
+   * @returns A string_view of the text of the number, or:
+   *          INCORRECT_TYPE if the JSON element is not a double or its text was not kept.
+   */
+  inline simdjson_result<std::string_view> get_number_text() const noexcept;
+
+  /**
    * Whether this element is a json array.
    *
    * Equivalent to is<array>().
@@ -567,6 +580,7 @@ public:
   simdjson_inline simdjson_result<double> get_double() const noexcept;
   simdjson_inline simdjson_result<bool> get_bool() const noexcept;
   simdjson_inline simdjson_result<std::string_view> get_bigint() const noexcept;
+  simdjson_inline simdjson_result<std::string_view> get_number_text() const noexcept;
 
   simdjson_inline bool is_array() const noexcept;
   simdjson_inline bool is_object() const noexcept;

@@ -264,6 +264,8 @@ struct benchmarker {
   // string parser. Stage 1 is identical either way. This benchmarks the cost of
   // the unpadded path relative to the standard padded parse.
   bool unpadded;
+  // When true, the parser keeps the text of floating-point numbers.
+  bool keep_number_text;
 
   // Statistics about the JSON file independent of its speed (amount of utf-8, structurals, etc.).
   // Loaded on first parse.
@@ -279,8 +281,8 @@ struct benchmarker {
   // Speed and event summary for the repeatly-parsing mode
   event_aggregate loop{};
 
-  benchmarker(const char *_filename, event_collector& _collector, bool _unpadded = false)
-    : filename(_filename), collector(_collector), unpadded(_unpadded), stats(NULL) {
+  benchmarker(const char *_filename, event_collector& _collector, bool _unpadded = false, bool _keep_number_text = false)
+    : filename(_filename), collector(_collector), unpadded(_unpadded), keep_number_text(_keep_number_text), stats(NULL) {
     verbose() << "[verbose] loading " << filename << endl;
     auto error = padded_string::load(filename).get(json);
     if (error) {
@@ -316,6 +318,7 @@ struct benchmarker {
     // Allocate dom::parser
     collector.start();
     dom::parser parser;
+    parser.keep_number_text(keep_number_text);
     // We always allocate at least 64KB. Smaller allocations may actually be slower under some systems.
     error_code error = parser.allocate(json.size() < 65536 ? 65536 : json.size());
     if (error) {
@@ -338,6 +341,7 @@ struct benchmarker {
     // Tell the implementation whether the timed stage 2 below should use the
     // bounds-safe (unpadded) string parser. Stage 1 is unaffected.
     parser.implementation->_unpadded = unpadded;
+    parser.implementation->_keep_number_text = keep_number_text;
 
     // Stage 1 (find structurals)
     collector.start();
@@ -377,6 +381,7 @@ struct benchmarker {
 
   void run_loop(size_t iterations) {
     dom::parser parser;
+    parser.keep_number_text(keep_number_text);
     auto firstresult = unpadded
       ? parser.parse_unpadded(reinterpret_cast<const uint8_t *>(json.data()), json.size())
       : parser.parse(reinterpret_cast<const uint8_t *>(json.data()), json.size());

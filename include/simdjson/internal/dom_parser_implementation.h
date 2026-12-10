@@ -237,6 +237,9 @@ public:
   /** Whether to store big integers as strings instead of returning BIGINT_ERROR */
   bool _number_as_string{false};
 
+  /** Whether to keep the text of floating-point numbers in the string buffer */
+  bool _keep_number_text{false};
+
   /**
    * Whether the input buffer passed to parse() is *not* padded to len +
    * SIMDJSON_PADDING bytes. When true, stage 2 string parsing avoids reading

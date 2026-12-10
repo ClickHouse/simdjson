@@ -91,6 +91,10 @@ simdjson_inline simdjson_result<std::string_view> simdjson_result<dom::element>:
   if (error()) { return error(); }
   return first.get_bigint();
 }
+simdjson_inline simdjson_result<std::string_view> simdjson_result<dom::element>::get_number_text() const noexcept {
+  if (error()) { return error(); }
+  return first.get_number_text();
+}
 
 simdjson_inline bool simdjson_result<dom::element>::is_array() const noexcept {
   return !error() && first.is_array();
@@ -306,6 +310,18 @@ inline simdjson_result<std::string_view> element::get_bigint() const noexcept {
     default:
       return INCORRECT_TYPE;
   }
+}
+inline simdjson_result<std::string_view> element::get_number_text() const noexcept {
+  SIMDJSON_DEVELOPMENT_ASSERT(tape.usable());
+  if (tape.is_double()) {
+    const uint64_t payload = tape.tape_value();
+    const size_t length = size_t(payload & internal::NUMBER_TEXT_MAX_LENGTH);
+    if (length != 0) {
+      const size_t offset = size_t(payload >> internal::NUMBER_TEXT_LENGTH_BITS);
+      return std::string_view(reinterpret_cast<const char *>(&tape.doc->string_buf[offset]), length);
+    }
+  }
+  return INCORRECT_TYPE;
 }
 inline simdjson_result<const char *> element::get_c_str() const noexcept {
   SIMDJSON_DEVELOPMENT_ASSERT(tape.usable()); // https://github.com/simdjson/simdjson/issues/1914

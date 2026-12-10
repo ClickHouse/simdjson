@@ -91,6 +91,8 @@ Integer values are represented as two 64-bit tape elements:
 Float values are represented as two 64-bit tape elements:
 - The 64-bit value `('d' << 56)` followed by the 64-bit double value literally in standard IEEE 754 notation.
 
+When `parser.keep_number_text(true)` is set, the first of these elements is `('d' << 56) + x`, where the payload `x` locates the text of the number on the string tape: the offset in its upper 33 bits and the length in its lower 23 bits. The text is stored without a length prefix and without a null terminator, so it never takes more bytes than the number takes in the input, and the string tape needs no extra capacity. The payload is 0 when the option is off, for a number longer than 2^23 - 1 bytes, and for a double written for a number with neither a fraction nor an exponent (`NaN`, `Infinity` or `-0` with the build options that allow them).
+
 Performance consideration: We store numbers of the main tape because we believe that locality of reference is helpful for performance.
 
 ## Big Integers
